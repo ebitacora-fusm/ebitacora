@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>e-Bitácora Medicina Interna FUSM</title>
+<meta name="description" content="Registro de procedimientos y actividades de los residentes de Medicina Interna">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4b868c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="e-Bitácora">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<style>
+  :root { --azul:#12363b; --borde:#4b868c; --amarillo:#f9d21a; --texto:#f4f7fb; --suave:#c3dadc; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; background:var(--azul); color:var(--texto);
+    font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:30rem; flex:1; width:100%; margin:0 auto; display:flex; flex-direction:column;
+    padding:0 20px calc(24px + env(safe-area-inset-bottom)); }
+  header { background:#4b868c; padding:calc(24px + env(safe-area-inset-top)) 20px 20px; text-align:center; }
+  .titulo { margin:26px 0 24px; }
+  header img { display:block; width:250px; max-width:80%; height:auto; margin:auto; }
+  header small { display:block; margin-top:12px; font-size:.75rem; }
+  h1 { margin:0; font-size:1.75rem; line-height:1.1; color:var(--amarillo); }
+  .titulo p { margin:4px 0 0; color:var(--suave); font-size:.95rem; }
+  h2 { font-size:1.1rem; margin:0 0 14px; }
+  nav { display:grid; gap:14px; }
+  nav a { display:block; padding:20px; border-radius:14px; border:1px solid var(--borde); background:#1d4c52;
+    color:var(--texto); text-decoration:none; }
+  nav a strong { display:block; font-size:1.2rem; color:var(--amarillo); }
+  nav a span { color:var(--suave); font-size:.95rem; }
+  nav a:active { background:#28626a; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline:3px solid var(--amarillo); outline-offset:3px; }
+  .aviso { background:var(--amarillo); color:#1c1c1c; padding:12px 16px; border-radius:10px; margin:0 0 18px; }
+  .instalar { margin-top:28px; }
+  button { width:100%; min-height:50px; border:0; border-radius:12px; background:var(--amarillo); color:#14213d;
+    font:inherit; font-weight:700; cursor:pointer; }
+  summary { padding:12px 0; cursor:pointer; }
+  details p { margin:4px 0 10px; color:var(--suave); }
+  details b { color:var(--texto); }
+  footer { margin-top:auto; padding-top:28px; color:var(--suave); font-size:.9rem; }
+  footer p { margin:0 0 8px; }
+  footer a { color:var(--amarillo); display:inline-block; padding:8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" width="341" height="87" alt="Fundación Universitaria San Martín">
+  <small>Vigilada Mineducación</small>
+</header>
+<main>
+  <div class="titulo">
+    <h1>e-Bitácora</h1>
+    <p>Residencia de Medicina Interna</p>
+  </div>
+
+  <p class="aviso" id="sinRed" role="status" hidden>Sin conexión. Necesitas internet para abrir y enviar los registros.</p>
+
+  <h2>¿Qué vas a registrar?</h2>
+  <nav aria-label="Registros">
+    <a data-form="procedimiento" target="_blank" rel="noopener"><strong>Procedimiento</strong><span>CVC, intubación, punción lumbar, POCUS y otros</span></a>
+    <a data-form="asistencial" target="_blank" rel="noopener"><strong>Actividad asistencial</strong><span>Historias clínicas y competencias por rotación</span></a>
+    <a data-form="academica" target="_blank" rel="noopener"><strong>Actividad académica</strong><span>Congresos, pósteres, exposiciones y otras</span></a>
+  </nav>
+
+  <section class="instalar" id="instalar" hidden>
+    <button id="btnInstalar" type="button" hidden>Instalar en este teléfono</button>
+    <details>
+      <summary>Cómo instalar la app</summary>
+      <p><b>Android:</b> abre esta página en Chrome, toca el menú ⋮ y elige «Instalar app» o «Agregar a pantalla principal».</p>
+      <p><b>iPhone:</b> abre esta página en Safari, toca Compartir y elige «Agregar a inicio».</p>
+    </details>
+  </section>
+
+  <footer>
+    <p>No escribas nombres ni documentos de pacientes. Usa el número de ingreso, la fecha y el servicio.</p>
+    <a id="ayuda" hidden>Escribir a coordinación</a>
+  </footer>
+</main>
+
+<script src="config.js"></script>
+<script>
+  const cfg = window.EBITACORA;
+  const $ = (id) => document.getElementById(id);
+
+  document.querySelectorAll("[data-form]").forEach((a) => { a.href = cfg.formularios[a.dataset.form]; });
+
+  if (cfg.correoCoordinacion) {
+    $("ayuda").href = "mailto:" + cfg.correoCoordinacion + "?subject=" + encodeURIComponent("e-Bitácora: consulta");
+    $("ayuda").hidden = false;
+  }
+
+  const red = () => { $("sinRed").hidden = navigator.onLine; };
+  addEventListener("online", red); addEventListener("offline", red); red();
+
+  const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  $("instalar").hidden = instalada;
+  let pedido = null;
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pedido = e; $("btnInstalar").hidden = false; });
+  $("btnInstalar").addEventListener("click", async () => {
+    if (!pedido) return;
+    const p = pedido; pedido = null; $("btnInstalar").hidden = true;
+    await p.prompt();
+  });
+  addEventListener("appinstalled", () => { $("instalar").hidden = true; });
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
